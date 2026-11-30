@@ -61,26 +61,58 @@ argument_parser.add_argument(
     "(default: the newest note)",
 )
 argument_parser.add_argument(
+    "--split",
+    help="split folder inside each month, e.g. 'PPL 2x'; asks if left out",
+)
+argument_parser.add_argument(
     "--force", action="store_true", help="overwrite today's note"
 )
 parsed_arguments = argument_parser.parse_args()
+
+
+def ask(question_text):
+    """input(), but "" (take the default) when nobody is at the terminal, so
+    scripts and agents that run this never hang."""
+    return input(question_text).strip() if sys.stdin.isatty() else ""
+
+
 print(BANNER)
 input_dir = parsed_arguments.input_dir
 while input_dir is None:
     default_dir_hint = f" [{LIFTING_DIR}]" if LIFTING_DIR else ""
-    typed_dir_text = input(f"Lift notes folder{default_dir_hint}: ").strip()
+    typed_dir_text = ask(f"Lift notes folder{default_dir_hint}: ")
     if typed_dir_text:
         input_dir = Path(typed_dir_text.strip("'\""))
     elif LIFTING_DIR:
         input_dir = LIFTING_DIR
+    elif not sys.stdin.isatty():
+        sys.exit("No notes folder. Pass --input-dir or set LIFTING_DIR in .env.")
 input_dir = input_dir.expanduser()
 if not input_dir.is_dir():
     sys.exit(f"{input_dir} is not a folder.")
 output_dir = (parsed_arguments.output_dir or input_dir).expanduser()
+
+# Splits are the folders inside each month: YYYY-MM/<split>/YYYY-MM-DD.md.
+split_names = sorted({path.parent.name for path in input_dir.glob("*/*/*.md")})
+split_name = parsed_arguments.split
+if split_name is None and split_names:
+    print("\nSplits:")
+    for split_number, listed_split_name in enumerate(split_names, start=1):
+        default_split_mark = " (default)" if listed_split_name == LIFTING_SPLIT else ""
+        print(f"  {split_number}) {listed_split_name}{default_split_mark}")
+while split_name is None and split_names:
+    typed_split_text = ask("Pick a split by number: ")
+    if not typed_split_text and LIFTING_SPLIT in split_names:
+        split_name = LIFTING_SPLIT
+    elif typed_split_text.isdigit() and 1 <= int(typed_split_text) <= len(split_names):
+        split_name = split_names[int(typed_split_text) - 1]
+    elif not sys.stdin.isatty():
+        sys.exit("No split picked. Pass --split or set LIFTING_SPLIT in .env.")
+split_name = split_name or ""
 print("-" * 54)
 
 today = datetime.now().astimezone().date().isoformat()
-today_note_path = output_dir / today[:7] / LIFTING_SPLIT / f"{today}.md"
+today_note_path = output_dir / today[:7] / split_name / f"{today}.md"
 today_note_has_plan = (
     today_note_path.exists() and "| Exercise |" in today_note_path.read_text()
 )
@@ -88,7 +120,7 @@ if today_note_has_plan and not parsed_arguments.force:
     sys.exit(f"{today_note_path} has a plan. Rerun with --force to replace it.")
 
 history_by_exercise, exercise_order, past_note_paths, template_note_path = (
-    read_lift_history(today, input_dir, parsed_arguments.day)
+    read_lift_history(today, input_dir, parsed_arguments.day, split_name)
 )
 if not past_note_paths:
     sys.exit(f"No past lift notes in {input_dir}. Log one session first.")
