@@ -22,7 +22,7 @@ from src.extract.lift_notes import (
 from src.settings import LIFTING_DIR, LIFTING_SPLIT
 from src.transform.plan import build_plan
 from src.write.note import write_note
-from src.write.report import print_report
+from src.write.report import box_table, print_report
 
 BANNER = r"""
 +----------------------------------------------------+
@@ -112,12 +112,15 @@ if len(split_names) == 1:
     default_split_name = split_names[0]
 split_name = parsed_arguments.split
 if split_name is None:
-    print("\nSplits:")
-    for split_number, listed_split_name in enumerate(split_names, start=1):
-        default_split_mark = (
-            " (default)" if listed_split_name == default_split_name else ""
+    split_menu_rows = [
+        (
+            split_number,
+            listed_split_name
+            + (" (default)" if listed_split_name == default_split_name else ""),
         )
-        print(f"  {split_number}) {listed_split_name}{default_split_mark}")
+        for split_number, listed_split_name in enumerate(split_names, start=1)
+    ]
+    print(f"\nSplits:\n\n{box_table(('#', 'Split'), split_menu_rows)}\n")
 while split_name is None:
     typed_split_text = ask("Pick a split by number: ")
     if not typed_split_text and default_split_name:
