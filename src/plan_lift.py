@@ -35,6 +35,7 @@ BANNER = r"""
 |                                                    |
 |   Plans today's lift from past sessions and sleep  |
 |   Tool by Zachary Nurkiewicz                       |
+|   Sources: docs/references.bib                     |
 |                                                    |
 +----------------------------------------------------+
 """
