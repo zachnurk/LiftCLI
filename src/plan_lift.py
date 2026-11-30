@@ -74,7 +74,12 @@ parsed_arguments = argument_parser.parse_args()
 def ask(question_text):
     """input(), but "" (take the default) when nobody is at the terminal, so
     scripts and agents that run this never hang."""
-    return input(question_text).strip() if sys.stdin.isatty() else ""
+    if not sys.stdin.isatty():
+        return ""
+    try:
+        return input(question_text).strip()
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("\nCancelled.")
 
 
 if sys.stdout.isatty():
