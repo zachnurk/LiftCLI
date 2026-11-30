@@ -6,7 +6,7 @@ It writes today's note and prints a table of what changed.
 ## Run
 
 ```
-python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir DIR] [--force]
+python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir DIR]
 ```
 
 | Arg | What it does |
@@ -16,10 +16,13 @@ python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir 
 | `--split` | Split folder to plan, e.g. `--split "PPL 2x"`. Skips the split question. |
 | `--input-dir` | Folder of past sessions, as `YYYY-MM/<split>/YYYY-MM-DD.md`. Default: `LIFTING_DIR` in `.env`. Without either, the script asks. |
 | `--output-dir` | Folder for today's note. It goes in `YYYY-MM/<split>/` inside it. Default: the input folder. |
-| `--force` | Replace today's note if it already has a plan. |
 
-Run it from the repo folder. It clears the screen, prints the LiftCLI banner, and asks which split to plan.
-Press Enter for `LIFTING_SPLIT` from `.env`.
+Run it from the repo folder. It clears the screen, prints the LiftCLI banner, and asks for the date to plan
+(Enter for today; other dates skip Google Health sleep). Next it asks which split to plan
+(Enter for `LIFTING_SPLIT` from `.env`). Then it asks for your lifting folder
+(Enter for `LIFTING_DIR`). Give the whole folder: the script finds the month
+and split folders inside it. If that date's note already has a plan, it warns
+and asks before overwriting it.
 
 Keep each split in its own folder inside the month, e.g.
 `2026-11/PPL 2x/2026-11-30.md`. Each split is planned from its own notes only.

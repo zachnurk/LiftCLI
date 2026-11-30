@@ -1,7 +1,7 @@
 """Plan today's lift.
 Run from the repo folder: python3 liftcli.py
 or: python3 -m src.plan_lift [--day NAME] [--sleep HOURS] [--input-dir DIR]
-[--output-dir DIR] [--force]
+[--output-dir DIR]
 
 Extract (src/extract/), transform (src/transform/, rules in rules.py), write
 (src/write/). Training settings live in config.toml, credentials and LIFTING_DIR
@@ -9,7 +9,7 @@ in .env. Sources for every rule are in docs/references.bib."""
 
 import argparse
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from src.extract.google_health import fetch_sleep_hours
@@ -67,9 +67,6 @@ argument_parser.add_argument(
     "--split",
     help="split folder inside each month, e.g. 'PPL 2x'; asks if left out",
 )
-argument_parser.add_argument(
-    "--force", action="store_true", help="overwrite today's note"
-)
 parsed_arguments = argument_parser.parse_args()
 
 
@@ -87,8 +84,23 @@ def ask(question_text):
 if sys.stdout.isatty():
     print("\033[2J\033[3J\033[H", end="")  # clear the screen
 print(BANNER)
-# The folder is only asked when there's no LIFTING_DIR, so the split comes first.
+current_date = datetime.now().astimezone().date()
+plan_date = None
+while plan_date is None:
+    typed_date_text = ask(f"Date to plan (Enter for {current_date}): ")
+    if not typed_date_text:
+        plan_date = current_date
+    else:
+        try:
+            plan_date = date.fromisoformat(typed_date_text)
+        except ValueError:
+            print("Use YYYY-MM-DD, e.g. 2026-12-01.")
+# The folder is the whole lifting folder, not a month or split: the script finds
+# YYYY-MM/<split>/ inside it. With LIFTING_DIR set it's asked after the split,
+# where Enter keeps LIFTING_DIR. Without one it's asked first, since the split
+# list comes from it.
 input_dir = parsed_arguments.input_dir or LIFTING_DIR
+folder_still_to_ask = parsed_arguments.input_dir is None and input_dir is not None
 while input_dir is None:
     typed_dir_text = ask("Lift notes folder: ")
     if typed_dir_text:
@@ -98,7 +110,6 @@ while input_dir is None:
 input_dir = input_dir.expanduser()
 if not input_dir.is_dir():
     sys.exit(f"{input_dir} is not a folder.")
-output_dir = (parsed_arguments.output_dir or input_dir).expanduser()
 
 # Splits are the folders inside each month: YYYY-MM/<split>/YYYY-MM-DD.md.
 split_names = sorted({path.parent.name for path in input_dir.glob("*/*/*.md")})
@@ -130,18 +141,28 @@ while split_name is None:
         split_name = split_names[int(typed_split_text) - 1]
     elif not sys.stdin.isatty():
         sys.exit("No split picked. Pass --split or set LIFTING_SPLIT in .env.")
+if folder_still_to_ask:
+    typed_dir_text = ask(f"Lift notes folder (Enter for {input_dir}): ")
+    if typed_dir_text:
+        input_dir = Path(typed_dir_text.strip("'\"")).expanduser()
+        if not input_dir.is_dir():
+            sys.exit(f"{input_dir} is not a folder.")
+output_dir = (parsed_arguments.output_dir or input_dir).expanduser()
 print("-" * 54)
 
-today = datetime.now().astimezone().date().isoformat()
-today_note_path = output_dir / today[:7] / split_name / f"{today}.md"
+plan_date_text = plan_date.isoformat()
+today_note_path = output_dir / plan_date_text[:7] / split_name / f"{plan_date_text}.md"
 today_note_has_plan = (
     today_note_path.exists() and "| Exercise |" in today_note_path.read_text()
 )
-if today_note_has_plan and not parsed_arguments.force:
-    sys.exit(f"{today_note_path} has a plan. Rerun with --force to replace it.")
+if today_note_has_plan:
+    print(f"Warning: {today_note_path} already has a plan. It will be overwritten.")
+    if not sys.stdin.isatty():
+        sys.exit("Nobody at the terminal to confirm, so nothing was written.")
+    ask("Press Enter to overwrite it, or Ctrl+C to cancel: ")
 
 history_by_exercise, exercise_order, past_note_paths, template_note_path = (
-    read_lift_history(today, input_dir, split_name, parsed_arguments.day)
+    read_lift_history(plan_date_text, input_dir, split_name, parsed_arguments.day)
 )
 if not past_note_paths:
     sys.exit(f"No past lift notes in {input_dir}. Log one session first.")
@@ -153,7 +174,8 @@ template_note_text = template_note_path.read_text()
 day_heading = read_day_heading(template_note_text) or "Lift"
 sleep_hours = parsed_arguments.sleep
 sleep_source = "--sleep"
-if sleep_hours is None:
+# Google Health only knows last night, so it's skipped for other dates.
+if sleep_hours is None and plan_date == current_date:
     sleep_hours = fetch_sleep_hours()
     sleep_source = "Google Health"
 if sleep_hours is None:
