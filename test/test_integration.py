@@ -119,12 +119,12 @@ class TestUpperLower(unittest.TestCase):
             note_text.replace("| 130 | | | | aim 7 |", "| 130 | 7 | 1 | | |")
         )
         tomorrow = (datetime.now().astimezone().date() + timedelta(days=1)).isoformat()
-        history_by_row, _, _, template_note_path = read_lift_history(
+        history_by_exercise, _, _, template_note_path = read_lift_history(
             tomorrow, notes_dir, "upper_lower", "Upper"
         )
         self.assertEqual(template_note_path, today_note_path)
         self.assertEqual(
-            history_by_row[("Bench Press", 1)], [(130, 7), (135, 6), (135, 6), (135, 6)]
+            history_by_exercise["Bench Press"], [(130, 7), (135, 6), (135, 6), (135, 6)]
         )
 
 

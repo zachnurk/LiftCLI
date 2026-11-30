@@ -130,11 +130,11 @@ class TestRules(unittest.TestCase):
         )
 
     def test_later_sets_copy_the_first_set(self):
-        """Set 1 hit 7 reps, set 2 only 3. Both sets get set 1's step up."""
-        history_by_row = {("Bicep Curl", 1): [(30, 7)], ("Bicep Curl", 2): [(30, 3)]}
+        """History is the first logged set (7 reps). Both sets get its step up."""
+        history_by_exercise = {"Bicep Curl": [(30, 7)]}
         exercise_order = [("Bicep Curl", 1), ("Bicep Curl", 2)]
         note_rows, report_rows, _, _ = build_plan(
-            history_by_row, exercise_order, None, {}
+            history_by_exercise, exercise_order, None, {}
         )
         self.assertEqual(note_rows[2], "| Bicep Curl | 1 | 32.5 | | | | aim 6 |")
         self.assertEqual(note_rows[3], "| Bicep Curl | 2 | 32.5 | | | | aim 6 |")
@@ -147,9 +147,9 @@ class TestRules(unittest.TestCase):
 
     def test_skipped_accessory_is_written_as_skipped(self):
         """Under 7 h, Calf Raise is skipped."""
-        history_by_row = {("Calf Raise", 1): [(140, 6)]}
+        history_by_exercise = {"Calf Raise": [(140, 6)]}
         note_rows, _, skipped_exercises, _ = build_plan(
-            history_by_row, [("Calf Raise", 1)], 6.5, {}
+            history_by_exercise, [("Calf Raise", 1)], 6.5, {}
         )
         self.assertEqual(skipped_exercises, ["Calf Raise"])
         self.assertEqual(note_rows[2], "| Calf Raise | 1 | 0 | | | | skipped |")
