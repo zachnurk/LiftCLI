@@ -6,24 +6,24 @@ It writes today's note and prints a table of what changed.
 ## Run
 
 ```
-python3 -m src.plan_lift [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir DIR] [--force]
+python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir DIR] [--force]
 ```
 
 | Arg | What it does |
 | --- | --- |
 | `--day` | Plan from the newest note with this `# heading`, e.g. `--day Lower`. Default: the newest note. |
 | `--sleep` | Hours slept last night. Skips Google Health and the `sleep:` property. |
-| `--input-dir` | Folder of past sessions, as `YYYY-MM/YYYY-MM-DD.md`. |
-| `--output-dir` | Folder for today's note. It goes in `YYYY-MM/` inside it. |
+| `--input-dir` | Folder of past sessions, as `YYYY-MM/YYYY-MM-DD.md`. Leave it out and the script asks. |
+| `--output-dir` | Folder for today's note. It goes in `YYYY-MM/` inside it. Default: the input folder. |
 | `--force` | Replace today's note if it already has a plan. |
 
-Run it from the repo folder. Both folders default to `LIFTING_DIR` in `.env`. Without it, both flags are
-required.
+Run it from the repo folder. It prints the LiftCLI banner and asks for your notes folder.
+Press Enter to use `LIFTING_DIR` from `.env`.
 
 Try it on the sample notes:
 
 ```
-python3 -m src.plan_lift --input-dir examples/notes --output-dir /tmp/lift-demo
+python3 liftcli.py --input-dir examples/notes --output-dir /tmp/lift-demo
 ```
 
 ## Your config

@@ -68,3 +68,7 @@ ACCESSORIES_SKIPPED_BY_MINIMUM_SLEEP_HOURS = CONFIG_VALUES[
 HOURS_BACK_TO_SEARCH_FOR_LAST_NIGHTS_SLEEP = CONFIG_VALUES[
     "hours_back_to_search_for_last_nights_sleep"
 ]
+
+# Current split folder inside each month (LIFTING_SPLIT in .env, e.g. PPL 2x).
+# Empty means today's note goes straight into YYYY-MM/.
+LIFTING_SPLIT = ENV_VALUES.get("LIFTING_SPLIT", "")

@@ -44,7 +44,7 @@ def plan_exercise(exercise, history, sleep_hours):
     return *plan, "+1 rep"
 
 
-def build_plan(history_by_row, exercise_order, sleep_hours, adjustment_by_row):
+def build_plan(history_by_exercise, exercise_order, sleep_hours, adjustment_by_row):
     """Return (note_rows, report_rows, skipped_exercises, go_easy).
     note_rows are markdown table lines for the note: RIR is left blank to log,
     Adj. carries over from adjustment_by_row, and Notes holds the aim. report_rows are
@@ -64,7 +64,7 @@ def build_plan(history_by_row, exercise_order, sleep_hours, adjustment_by_row):
     weight_and_notes_by_exercise = {}
     for exercise, set_number in exercise_order:
         if exercise not in weight_and_notes_by_exercise:
-            history = history_by_row.get((exercise, set_number))
+            history = history_by_exercise.get(exercise)
             if exercise in skipped_exercises:
                 weight_and_notes_by_exercise[exercise] = ("0", "skipped")
                 report_rows.append((exercise, "skip", "", "", "sleep"))

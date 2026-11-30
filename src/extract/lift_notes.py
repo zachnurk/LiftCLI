@@ -66,18 +66,21 @@ def read_day_heading(note_text):
 
 
 def read_lift_history(today, input_dir, day_name=None):
-    """Return (history_by_row, exercise_order, past_note_paths, template_note_path).
+    """Return (history_by_exercise, exercise_order, past_note_paths,
+    template_note_path).
     template_note_path is the newest past note, or with day_name the newest one
     whose heading matches it (any case). None if there's no such note.
     exercise_order is the (exercise, set number) rows of that note, in order.
-    history_by_row maps (exercise, set number) to its real sessions (weight and
-    reps logged) as (weight, reps) tuples, newest first, from every note that
-    has that row, whatever its day. The note column is ignored on purpose: the
-    plan is weight and reps only. past_note_paths is newest first. Reading
-    stops once every exercise has enough sessions for the stall check, since
-    older ones are never used."""
+    The set number is either a set's position (older notes, one row per set) or
+    the set count (one row per exercise).
+    history_by_exercise maps an exercise to its real sessions (weight and reps
+    logged) as (weight, reps) tuples, newest first, one per note: the first
+    logged row of that exercise, from every note that has it, whatever its day.
+    The note column is ignored on purpose: the plan is weight and reps only.
+    past_note_paths is newest first. Reading stops once every exercise has
+    enough sessions for the stall check, since older ones are never used."""
     past_note_paths = sorted(
-        (path for path in input_dir.glob("*/*.md") if path.name < f"{today}.md"),
+        (path for path in input_dir.glob("**/*.md") if path.name < f"{today}.md"),
         key=lambda note_path: note_path.name,
         reverse=True,
     )
@@ -96,21 +99,27 @@ def read_lift_history(today, input_dir, day_name=None):
     exercise_order = [
         row_key for row_key, _, _, _ in read_lift_rows(template_note_path.read_text())
     ]
-    history_by_row = {}
+    history_by_exercise = {}
     for note_path in past_note_paths:
-        for row_key, weight, reps, _ in read_lift_rows(note_path.read_text()):
+        exercises_logged_in_note = set()
+        for (exercise_name, _), weight, reps, _ in read_lift_rows(
+            note_path.read_text()
+        ):
+            if exercise_name in exercises_logged_in_note:
+                continue
             if weight and reps and float(weight) > 0 and int(reps) > 0:
-                history_by_row.setdefault(row_key, []).append(
+                exercises_logged_in_note.add(exercise_name)
+                history_by_exercise.setdefault(exercise_name, []).append(
                     (float(weight), int(reps))
                 )
         every_exercise_has_enough_sessions = all(
-            len(history_by_row.get(row_key, []))
+            len(history_by_exercise.get(exercise_name, []))
             >= SESSIONS_WITHOUT_REP_GAIN_BEFORE_STALL_DROP
-            for row_key in exercise_order
+            for exercise_name, _ in exercise_order
         )
         if every_exercise_has_enough_sessions:
             break
-    return history_by_row, exercise_order, past_note_paths, template_note_path
+    return history_by_exercise, exercise_order, past_note_paths, template_note_path
 
 
 def read_sleep_property(note_path):

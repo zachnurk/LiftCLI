@@ -1,6 +1,6 @@
 """Plan today's lift.
-Run from the repo folder:
-python3 -m src.plan_lift [--day NAME] [--sleep HOURS] [--input-dir DIR]
+Run from the repo folder: python3 liftcli.py
+or: python3 -m src.plan_lift [--day NAME] [--sleep HOURS] [--input-dir DIR]
 [--output-dir DIR] [--force]
 
 Extract (src/extract/), transform (src/transform/, rules in rules.py), write
@@ -19,25 +19,36 @@ from src.extract.lift_notes import (
     read_lift_history,
     read_sleep_property,
 )
-from src.settings import LIFTING_DIR
+from src.settings import LIFTING_DIR, LIFTING_SPLIT
 from src.transform.plan import build_plan
 from src.write.note import write_note
 from src.write.report import print_report
+
+BANNER = r"""
++----------------------------------------------------+
+|                                                    |
+|    _     ___ _____ _____    ____ _     ___         |
+|   | |   |_ _|  ___|_   _|  / ___| |   |_ _|        |
+|   | |    | || |_    | |   | |   | |    | |         |
+|   | |___ | ||  _|   | |   | |___| |___ | |         |
+|   |_____|___|_|     |_|    \____|_____|___|        |
+|                                                    |
+|   Plans today's lift from past sessions and sleep  |
+|                                                    |
++----------------------------------------------------+
+"""
 
 argument_parser = argparse.ArgumentParser(description="Plan today's lift.")
 argument_parser.add_argument(
     "--input-dir",
     type=Path,
-    default=LIFTING_DIR,
-    required=LIFTING_DIR is None,
-    help="folder of past lift notes (YYYY-MM/YYYY-MM-DD.md)",
+    help="folder of past lift notes (YYYY-MM/YYYY-MM-DD.md); asks if left out",
 )
 argument_parser.add_argument(
     "--output-dir",
     type=Path,
-    default=LIFTING_DIR,
-    required=LIFTING_DIR is None,
-    help="folder to write today's note into, under YYYY-MM/",
+    help="folder to write today's note into, under YYYY-MM/ "
+    "(default: the input folder)",
 )
 argument_parser.add_argument(
     "--sleep",
@@ -53,19 +64,31 @@ argument_parser.add_argument(
     "--force", action="store_true", help="overwrite today's note"
 )
 parsed_arguments = argument_parser.parse_args()
-input_dir = parsed_arguments.input_dir.expanduser()
-output_dir = parsed_arguments.output_dir.expanduser()
+print(BANNER)
+input_dir = parsed_arguments.input_dir
+while input_dir is None:
+    default_dir_hint = f" [{LIFTING_DIR}]" if LIFTING_DIR else ""
+    typed_dir_text = input(f"Lift notes folder{default_dir_hint}: ").strip()
+    if typed_dir_text:
+        input_dir = Path(typed_dir_text.strip("'\""))
+    elif LIFTING_DIR:
+        input_dir = LIFTING_DIR
+input_dir = input_dir.expanduser()
+if not input_dir.is_dir():
+    sys.exit(f"{input_dir} is not a folder.")
+output_dir = (parsed_arguments.output_dir or input_dir).expanduser()
+print("-" * 54)
 
 today = datetime.now().astimezone().date().isoformat()
-today_note_path = output_dir / today[:7] / f"{today}.md"
+today_note_path = output_dir / today[:7] / LIFTING_SPLIT / f"{today}.md"
 today_note_has_plan = (
     today_note_path.exists() and "| Exercise |" in today_note_path.read_text()
 )
 if today_note_has_plan and not parsed_arguments.force:
     sys.exit(f"{today_note_path} has a plan. Rerun with --force to replace it.")
 
-history_by_row, exercise_order, past_note_paths, template_note_path = read_lift_history(
-    today, input_dir, parsed_arguments.day
+history_by_exercise, exercise_order, past_note_paths, template_note_path = (
+    read_lift_history(today, input_dir, parsed_arguments.day)
 )
 if not past_note_paths:
     sys.exit(f"No past lift notes in {input_dir}. Log one session first.")
@@ -89,7 +112,10 @@ else:
     print(f"Sleep: {sleep_hours:g}h from {sleep_source}.")
 
 note_rows, report_rows, skipped_exercises, go_easy = build_plan(
-    history_by_row, exercise_order, sleep_hours, read_adjustments(template_note_text)
+    history_by_exercise,
+    exercise_order,
+    sleep_hours,
+    read_adjustments(template_note_text),
 )
 
 write_note(
