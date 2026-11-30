@@ -43,7 +43,8 @@ argument_parser = argparse.ArgumentParser(description="Plan today's lift.")
 argument_parser.add_argument(
     "--input-dir",
     type=Path,
-    help="folder of past lift notes (YYYY-MM/YYYY-MM-DD.md); asks if left out",
+    help="folder of past lift notes (YYYY-MM/YYYY-MM-DD.md); default: "
+    "LIFTING_DIR in .env, asks if that's unset",
 )
 argument_parser.add_argument(
     "--output-dir",
@@ -85,14 +86,12 @@ def ask(question_text):
 if sys.stdout.isatty():
     print("\033[2J\033[3J\033[H", end="")  # clear the screen
 print(BANNER)
-input_dir = parsed_arguments.input_dir
+# The folder is only asked when there's no LIFTING_DIR, so the split comes first.
+input_dir = parsed_arguments.input_dir or LIFTING_DIR
 while input_dir is None:
-    default_dir_hint = f" [{LIFTING_DIR}]" if LIFTING_DIR else ""
-    typed_dir_text = ask(f"Lift notes folder{default_dir_hint}: ")
+    typed_dir_text = ask("Lift notes folder: ")
     if typed_dir_text:
         input_dir = Path(typed_dir_text.strip("'\""))
-    elif LIFTING_DIR:
-        input_dir = LIFTING_DIR
     elif not sys.stdin.isatty():
         sys.exit("No notes folder. Pass --input-dir or set LIFTING_DIR in .env.")
 input_dir = input_dir.expanduser()

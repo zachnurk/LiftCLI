@@ -13,12 +13,12 @@ python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir 
 | --- | --- |
 | `--day` | Plan from the newest note with this `# heading`, e.g. `--day Lower`. Default: the newest note. |
 | `--sleep` | Hours slept last night. Skips Google Health and the `sleep:` property. |
-| `--input-dir` | Folder of past sessions, as `YYYY-MM/YYYY-MM-DD.md`. Leave it out and the script asks. |
+| `--input-dir` | Folder of past sessions, as `YYYY-MM/YYYY-MM-DD.md`. Default: `LIFTING_DIR` in `.env`. Without either, the script asks. |
 | `--output-dir` | Folder for today's note. It goes in `YYYY-MM/` inside it. Default: the input folder. |
 | `--force` | Replace today's note if it already has a plan. |
 
-Run it from the repo folder. It prints the LiftCLI banner and asks for your notes folder.
-Press Enter to use `LIFTING_DIR` from `.env`.
+Run it from the repo folder. It clears the screen, prints the LiftCLI banner, and asks which split to plan.
+Press Enter for `LIFTING_SPLIT` from `.env`.
 
 Try it on the sample notes:
 
