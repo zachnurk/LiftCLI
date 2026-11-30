@@ -13,12 +13,17 @@ python3 liftcli.py [--day NAME] [--sleep HOURS] [--input-dir DIR] [--output-dir 
 | --- | --- |
 | `--day` | Plan from the newest note with this `# heading`, e.g. `--day Lower`. Default: the newest note. |
 | `--sleep` | Hours slept last night. Skips Google Health and the `sleep:` property. |
-| `--input-dir` | Folder of past sessions, as `YYYY-MM/YYYY-MM-DD.md`. Default: `LIFTING_DIR` in `.env`. Without either, the script asks. |
-| `--output-dir` | Folder for today's note. It goes in `YYYY-MM/` inside it. Default: the input folder. |
+| `--split` | Split folder to plan, e.g. `--split "PPL 2x"`. Skips the split question. |
+| `--input-dir` | Folder of past sessions, as `YYYY-MM/<split>/YYYY-MM-DD.md`. Default: `LIFTING_DIR` in `.env`. Without either, the script asks. |
+| `--output-dir` | Folder for today's note. It goes in `YYYY-MM/<split>/` inside it. Default: the input folder. |
 | `--force` | Replace today's note if it already has a plan. |
 
 Run it from the repo folder. It clears the screen, prints the LiftCLI banner, and asks which split to plan.
 Press Enter for `LIFTING_SPLIT` from `.env`.
+
+Keep each split in its own folder inside the month, e.g.
+`2026-11/PPL 2x/2026-11-30.md`. Each split is planned from its own notes only.
+Notes outside a split folder are ignored.
 
 Try it on the sample notes:
 

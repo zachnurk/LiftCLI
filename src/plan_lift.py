@@ -101,21 +101,31 @@ output_dir = (parsed_arguments.output_dir or input_dir).expanduser()
 
 # Splits are the folders inside each month: YYYY-MM/<split>/YYYY-MM-DD.md.
 split_names = sorted({path.parent.name for path in input_dir.glob("*/*/*.md")})
+if not split_names:
+    sys.exit(
+        f"No notes in {input_dir} are in a split folder. Put each note in "
+        "YYYY-MM/<split>/YYYY-MM-DD.md, e.g. 2026-11/PPL/2026-11-30.md."
+    )
+# Enter picks LIFTING_SPLIT, or the only split if there's just one.
+default_split_name = LIFTING_SPLIT if LIFTING_SPLIT in split_names else None
+if len(split_names) == 1:
+    default_split_name = split_names[0]
 split_name = parsed_arguments.split
-if split_name is None and split_names:
+if split_name is None:
     print("\nSplits:")
     for split_number, listed_split_name in enumerate(split_names, start=1):
-        default_split_mark = " (default)" if listed_split_name == LIFTING_SPLIT else ""
+        default_split_mark = (
+            " (default)" if listed_split_name == default_split_name else ""
+        )
         print(f"  {split_number}) {listed_split_name}{default_split_mark}")
-while split_name is None and split_names:
+while split_name is None:
     typed_split_text = ask("Pick a split by number: ")
-    if not typed_split_text and LIFTING_SPLIT in split_names:
-        split_name = LIFTING_SPLIT
+    if not typed_split_text and default_split_name:
+        split_name = default_split_name
     elif typed_split_text.isdigit() and 1 <= int(typed_split_text) <= len(split_names):
         split_name = split_names[int(typed_split_text) - 1]
     elif not sys.stdin.isatty():
         sys.exit("No split picked. Pass --split or set LIFTING_SPLIT in .env.")
-split_name = split_name or ""
 print("-" * 54)
 
 today = datetime.now().astimezone().date().isoformat()
@@ -127,7 +137,7 @@ if today_note_has_plan and not parsed_arguments.force:
     sys.exit(f"{today_note_path} has a plan. Rerun with --force to replace it.")
 
 history_by_exercise, exercise_order, past_note_paths, template_note_path = (
-    read_lift_history(today, input_dir, parsed_arguments.day, split_name)
+    read_lift_history(today, input_dir, split_name, parsed_arguments.day)
 )
 if not past_note_paths:
     sys.exit(f"No past lift notes in {input_dir}. Log one session first.")

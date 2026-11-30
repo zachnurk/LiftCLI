@@ -27,15 +27,17 @@ def tearDownModule():
 
 
 def plan_today(split_folder, *extra_arguments, sleep_hours=8):
-    """Copy test_files/split_folder to a new temp folder, run plan_lift.py on
-    it, and return (notes_dir, path of today's note, today's note text)."""
-    notes_dir = Path(tempfile.mkdtemp(dir=TEMPORARY_DIR.name)) / split_folder
-    shutil.copytree(REPO_DIR / "test_files" / split_folder, notes_dir)
+    """Copy test_files to a new temp folder, run plan_lift.py on split_folder
+    in it, and return (notes_dir, path of today's note, today's note text)."""
+    notes_dir = Path(tempfile.mkdtemp(dir=TEMPORARY_DIR.name)) / "notes"
+    shutil.copytree(REPO_DIR / "test_files", notes_dir)
     subprocess.run(
         [
             sys.executable,
             "-m",
             "src.plan_lift",
+            "--split",
+            split_folder,
             "--sleep",
             str(sleep_hours),
             "--input-dir",
@@ -49,7 +51,7 @@ def plan_today(split_folder, *extra_arguments, sleep_hours=8):
         cwd=REPO_DIR,
     )
     today = datetime.now().astimezone().date().isoformat()
-    today_note_path = notes_dir / today[:7] / f"{today}.md"
+    today_note_path = notes_dir / today[:7] / split_folder / f"{today}.md"
     return notes_dir, today_note_path, today_note_path.read_text()
 
 
@@ -118,7 +120,7 @@ class TestUpperLower(unittest.TestCase):
         )
         tomorrow = (datetime.now().astimezone().date() + timedelta(days=1)).isoformat()
         history_by_row, _, _, template_note_path = read_lift_history(
-            tomorrow, notes_dir, "Upper"
+            tomorrow, notes_dir, "upper_lower", "Upper"
         )
         self.assertEqual(template_note_path, today_note_path)
         self.assertEqual(

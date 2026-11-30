@@ -65,7 +65,7 @@ def read_day_heading(note_text):
     return heading_match.group(1).strip() if heading_match else None
 
 
-def read_lift_history(today, input_dir, day_name=None, split_name=""):
+def read_lift_history(today, input_dir, split_name, day_name=None):
     """Return (history_by_exercise, exercise_order, past_note_paths,
     template_note_path).
     template_note_path is the newest past note, or with day_name the newest one
@@ -79,10 +79,13 @@ def read_lift_history(today, input_dir, day_name=None, split_name=""):
     The note column is ignored on purpose: the plan is weight and reps only.
     past_note_paths is newest first. Reading stops once every exercise has
     enough sessions for the stall check, since older ones are never used.
-    With split_name, only notes in YYYY-MM/<split_name>/ count."""
-    note_glob = f"*/{split_name}/*.md" if split_name else "**/*.md"
+    Only notes in YYYY-MM/<split_name>/ count."""
     past_note_paths = sorted(
-        (path for path in input_dir.glob(note_glob) if path.name < f"{today}.md"),
+        (
+            path
+            for path in input_dir.glob(f"*/{split_name}/*.md")
+            if path.name < f"{today}.md"
+        ),
         key=lambda note_path: note_path.name,
         reverse=True,
     )
