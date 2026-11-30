@@ -34,6 +34,7 @@ BANNER = r"""
 |   |_____|___|_|     |_|    \____|_____|___|        |
 |                                                    |
 |   Plans today's lift from past sessions and sleep  |
+|   Tool by Zachary Nurkiewicz                       |
 |                                                    |
 +----------------------------------------------------+
 """
@@ -76,6 +77,8 @@ def ask(question_text):
     return input(question_text).strip() if sys.stdin.isatty() else ""
 
 
+if sys.stdout.isatty():
+    print("\033[2J\033[3J\033[H", end="")  # clear the screen
 print(BANNER)
 input_dir = parsed_arguments.input_dir
 while input_dir is None:
